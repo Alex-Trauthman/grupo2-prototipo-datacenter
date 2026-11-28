@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grupo 02 — Virtualização e Automação de Data Centers</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="dot" id="env-dot"></span>
+        <div>
+          <h1>Automação de Data Center</h1>
+          <span class="subtitle" id="env-subtitle">Grupo 02 • Verificando KVM, Terraform e Ansible...</span>
+        </div>
+      </div>
+
+      <div class="segmented" role="tablist">
+        <button class="seg-btn" data-view="antes" id="btn-view-antes">Antes (Manual · 72h)</button>
+        <button class="seg-btn active" data-view="depois" id="btn-view-depois">Depois (Automático · Real)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- =================================================== -->
+    <!-- VISÃO 1: ANTES (PROCESSO MANUAL — 3 DIAS)           -->
+    <!-- =================================================== -->
+    <section id="view-antes" class="view hidden">
+      <div class="section-head">
+        <div>
+          <h2>Cenário Antes: Fluxo Manual por Chamado</h2>
+          <p>O pedido de servidor concorre na fila única da TI com demandas diárias de suporte, rede e firewall.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-go-depois">Comparar no Fluxo Automático →</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Abrir chamado de servidor</h3>
+          <form id="form-legacy" class="form">
+            <label>
+              <span>Hostname desejado</span>
+              <input type="text" id="legacy-host" value="srv-app-01" required>
+            </label>
+            <label>
+              <span>Stack da aplicação</span>
+              <select id="legacy-stack">
+                <option value="nginx" selected>Nginx (Servidor Web)</option>
+                <option value="php-nginx">PHP 8.2 + Nginx</option>
+                <option value="apache">Apache HTTP Server</option>
+                <option value="mariadb">MariaDB + Painel Nginx</option>
+              </select>
+            </label>
+            <div class="row-2">
+              <label>
+                <span>vCPUs</span>
+                <input type="number" id="legacy-vcpu" value="2" min="1" max="4">
+              </label>
+              <label>
+                <span>Memória RAM (MB)</span>
+                <input type="number" id="legacy-ram" value="1024" min="512" max="4096" step="512">
+              </label>
+            </div>
+            <button type="submit" class="btn btn-danger">Enviar para a Fila Comum de TI</button>
+          </form>
+
+          <div id="legacy-feedback" class="notice notice-warn hidden"></div>
+
+          <div class="steps-summary">
+            <div class="step-item"><strong>Dia 1 (~24h)</strong><span>Fila compartilhada, triagem e aprovação por e-mail</span></div>
+            <div class="step-item"><strong>Dia 2 (~24h)</strong><span>Reserva manual de IP/VLAN e instalação do SO via ISO</span></div>
+            <div class="step-item"><strong>Dia 3 (~24h)</strong><span>Configuração manual de SSH, firewall e pacotes</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Fila Única da TI</h3>
+            <span class="badge badge-neutral" id="legacy-count">5 chamados</span>
+          </div>
+          <div id="legacy-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- VISÃO 2: DEPOIS (PROVISIONAMENTO REAL KVM + IaC)    -->
+    <!-- =================================================== -->
+    <section id="view-depois" class="view">
+      <div class="section-head">
+        <div>
+          <h2>Cenário Depois: Provisionamento Automático Real</h2>
+          <p>Terraform clona a Golden Image Debian 12 no KVM, Cloud-init injeta a chave SSH e Ansible instala o serviço.</p>
+        </div>
+        <div class="metric-pill">
+          <span>Manual: <strong>72h</strong></span>
+          <span class="sep">→</span>
+          <span>Automático: <strong id="last-elapsed">~40s</strong></span>
+        </div>
+      </div>
+
+      <div class="grid-provision">
+        <!-- Formulário limpo -->
+        <div class="card">
+          <h3>Novo Servidor Virtual</h3>
+          <form id="form-provision" class="form">
+            <label>
+              <span>Hostname</span>
+              <input type="text" id="vm-host" value="srv-web-01" required>
+            </label>
+
+            <label>
+              <span>Stack (instalada via Ansible)</span>
+              <select id="vm-stack">
+                <option value="nginx" selected>Nginx (Servidor Web — mais rápido)</option>
+                <option value="php-nginx">PHP 8.2 + Nginx</option>
+                <option value="apache">Apache HTTP Server</option>
+                <option value="mariadb">MariaDB + Painel Nginx</option>
+              </select>
+            </label>
+
+            <div class="row-2">
+              <label>
+                <span>vCPUs</span>
+                <select id="vm-vcpu">
+                  <option value="1">1 vCPU</option>
+                  <option value="2" selected>2 vCPUs</option>
+                  <option value="4">4 vCPUs</option>
+                </select>
+              </label>
+              <label>
+                <span>Memória RAM</span>
+                <select id="vm-ram">
+                  <option value="1024" selected>1 GB (1024 MB)</option>
+                  <option value="2048">2 GB (2048 MB)</option>
+                  <option value="4096">4 GB (4096 MB)</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              <span>Referência Corporativa (HCL)</span>
+              <select id="vm-ref-hv">
+                <option value="vsphere" selected>VMware vSphere (ESXi + vCenter)</option>
+                <option value="hyperv">Microsoft Hyper-V (SCVMM)</option>
+                <option value="proxmox">Proxmox VE (KVM)</option>
+              </select>
+            </label>
+
+            <button type="submit" class="btn btn-primary" id="btn-provision">
+              Provisionar VM Real
+            </button>
+          </form>
+        </div>
+
+        <!-- Terminal ao vivo + Acesso pronto -->
+        <div class="card console-card">
+          <div class="card-head">
+            <h3 id="console-title">Console de Execução</h3>
+            <span class="mono-timer" id="console-timer">00:00</span>
+          </div>
+
+          <div id="console-output" class="terminal">
+            <div class="term-muted">Pronto. Clique em "Provisionar VM Real" para executar Terraform + KVM + Cloud-init + Ansible.</div>
+          </div>
+
+          <!-- Cartão de acesso real quando a VM sobe -->
+          <div id="access-panel" class="access-panel hidden">
+            <div class="access-row">
+              <div>
+                <span class="badge badge-ok">ONLINE</span>
+                <strong id="access-host" style="margin-left:8px;"></strong>
+                <span class="muted" id="access-time" style="margin-left:8px;"></span>
+              </div>
+              <div class="access-links">
+                <a id="access-http" class="btn btn-sm btn-ok" href="#" target="_blank" rel="noopener">Abrir HTTP ↗</a>
+                <a id="access-pem" class="btn btn-sm btn-ghost" href="#" download>Chave .pem</a>
+              </div>
+            </div>
+
+            <div class="ssh-box">
+              <code id="access-ssh"></code>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-copy-ssh">Copiar SSH</button>
+            </div>
+
+            <details class="code-details">
+              <summary>Ver artefatos reais gerados (main.tf, terraform.tfstate, cloud-init, Ansible)</summary>
+              <div class="code-tabs">
+                <button type="button" class="code-tab active" data-file="main.tf">main.tf (KVM Real)</button>
+                <button type="button" class="code-tab" data-file="corporate-main.tf">Equivalente Corporativo</button>
+                <button type="button" class="code-tab" data-file="terraform.tfstate">terraform.tfstate</button>
+                <button type="button" class="code-tab" data-file="cloud-init.yaml">cloud-init</button>
+                <button type="button" class="code-tab" data-file="site.yml">site.yml (Ansible)</button>
+              </div>
+              <pre id="code-content"></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventário limpo de VMs reais rodando -->
+      <div class="card" style="margin-top: 20px;">
+        <div class="card-head">
+          <h3>Servidores Virtuais Ativos (KVM)</h3>
+          <span class="badge badge-neutral" id="vms-count">0 ativos</span>
+        </div>
+        <div id="vms-table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

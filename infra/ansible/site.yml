@@ -1,0 +1,110 @@
+---
+# Playbook Ansible Standalone — Configuração Dia 1 em VM KVM/QEMU (Grupo 02 — UNITINS)
+#
+# Exemplo de uso:
+#   ansible-playbook -i inventory.ini site.yml -e "stack=nginx"
+#   ansible-playbook -i inventory.ini site.yml -e "stack=php-nginx"
+#   ansible-playbook -i inventory.ini site.yml -e "stack=apache"
+#   ansible-playbook -i inventory.ini site.yml -e "stack=mariadb"
+
+- name: Provisionamento Automático de Servidor — Grupo 02
+  hosts: servidores
+  become: true
+  vars:
+    stack: nginx
+    stack_packages:
+      nginx:
+        - nginx
+      php-nginx:
+        - nginx
+        - php-fpm
+      apache:
+        - apache2
+      mariadb:
+        - mariadb-server
+        - nginx
+    stack_service:
+      nginx: nginx
+      php-nginx: nginx
+      apache: apache2
+      mariadb: nginx
+
+  tasks:
+    - name: Instalar pacotes da stack selecionada ({{ stack }})
+      ansible.builtin.apt:
+        name: "{{ stack_packages[stack] | default(['nginx']) }}"
+        state: present
+        update_cache: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+
+    - name: Publicar página de status com fatos reais coletados da VM
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: |
+          <!DOCTYPE html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="UTF-8">
+            <title>{{ ansible_hostname }} — Provisionado via IaC</title>
+            <style>
+              body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 48px 20px; }
+              .box { max-width: 620px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px 32px; }
+              .badge { display: inline-block; background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+              table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+              td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+              td:last-child { font-weight: 600; font-family: monospace; }
+            </style>
+          </head>
+          <body>
+            <div class="box">
+              <span class="badge">ONLINE • VM REAL PROVISIONADA VIA IaC</span>
+              <h1>{{ ansible_hostname }}</h1>
+              <p>Servidor Linux criado automaticamente com Terraform, KVM/QEMU, Cloud-init e Ansible (Grupo 02 — UNITINS).</p>
+              <table>
+                <tr><td>Sistema Operacional</td><td>{{ ansible_distribution }} {{ ansible_distribution_version }}</td></tr>
+                <tr><td>Kernel</td><td>{{ ansible_kernel }}</td></tr>
+                <tr><td>Stack</td><td>{{ stack }}</td></tr>
+                <tr><td>vCPUs</td><td>{{ ansible_processor_vcpus }}</td></tr>
+                <tr><td>Memória RAM</td><td>{{ ansible_memtotal_mb }} MB</td></tr>
+                <tr><td>Configurado em</td><td>{{ ansible_date_time.iso8601 }}</td></tr>
+              </table>
+            </div>
+          </body>
+          </html>
+
+    - name: Configurar Nginx para PHP-FPM quando stack=php-nginx
+      when: stack == 'php-nginx'
+      ansible.builtin.shell: |
+        PHP_SOCK=$(ls /run/php/php*-fpm.sock 2>/dev/null | head -n 1 || echo "/run/php/php8.2-fpm.sock")
+        cat > /etc/nginx/sites-available/default <<EOF
+        server {
+            listen 80 default_server;
+            root /var/www/html;
+            index index.php index.html;
+            location ~ \.php$ {
+                include snippets/fastcgi-php.conf;
+                fastcgi_pass unix:${PHP_SOCK};
+            }
+        }
+        EOF
+      notify: Reiniciar Nginx
+
+    - name: Garantir MariaDB ativo quando stack=mariadb
+      when: stack == 'mariadb'
+      ansible.builtin.systemd:
+        name: mariadb
+        state: started
+        enabled: true
+
+    - name: Garantir serviço web principal ativo e habilitado
+      ansible.builtin.systemd:
+        name: "{{ stack_service[stack] | default('nginx') }}"
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reiniciar Nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted

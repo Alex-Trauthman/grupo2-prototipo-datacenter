@@ -1,0 +1,24 @@
+# Imagens e binários baixados automaticamente pelo start.sh / baixar-imagem.sh
+images/*.qcow2
+images/*.img
+images/*.tmp
+bin/terraform
+bin/tofu
+
+# Artefatos de execução local (VMs provisionadas, discos, ISOs, estado Terraform e chaves SSH)
+generated/
+*.qcow2
+*.iso
+*.pem
+*.key
+*.pid
+*.log
+.terraform/
+terraform.tfstate
+terraform.tfstate.backup
+
+# Ambiente e editor
+node_modules/
+.env
+*.env
+.DS_Store

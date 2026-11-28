@@ -1,0 +1,17 @@
+#cloud-config
+# Exemplo de configuração Cloud-init (NoCloud / cidata) para provisionamento local em KVM/QEMU
+hostname: web-local-01
+fqdn: web-local-01.corp.local
+manage_etc_hosts: true
+
+users:
+  - name: devops
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA_SUBSTITUA_PELA_SUA_CHAVE_PUBLICA devops@web-local-01
+
+ssh_pwauth: false
+package_update: false
