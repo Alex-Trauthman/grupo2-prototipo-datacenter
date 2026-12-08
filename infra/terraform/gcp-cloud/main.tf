@@ -81,7 +81,8 @@ resource "google_compute_instance" "vm_cloud" {
   }
 
   metadata = {
-    ssh-keys = "devops:${var.ssh_public_key}"
+    block-project-ssh-keys = "true"
+    ssh-keys               = "devops:${var.ssh_public_key}"
   }
 
   metadata_startup_script = <<-EOT
